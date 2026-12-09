@@ -124,6 +124,7 @@ export function TemplateDetail({ templateId }: { templateId: string }) {
   const s = useApp((x) => x.current)!;
   useApp((x) => x.catalogueRev);
   const inspect = useApp((x) => x.inspect);
+  const openTemplate = useApp((x) => x.openTemplate);
   const t = getLatestTemplate(templateId);
   if (!t) return <Empty title="Template not found" />;
   const inst = s.changes.find((c) => c.templateId === templateId);
@@ -136,6 +137,7 @@ export function TemplateDetail({ templateId }: { templateId: string }) {
       <div className="row">
         <Btn variant={selected ? 'default' : 'primary'} onClick={() => setTemplatesSelected([templateId], !selected)}>{selected ? 'Deselect' : 'Select this change'}</Btn>
         {inst && <Btn onClick={() => inspect({ kind: 'change', changeId: inst.id })}>Open {inst.code}</Btn>}
+        <Btn variant="ghost" onClick={() => openTemplate(templateId, 'maintain')} title="Change this template's stakeholder rules (affects the shared library; creates a new version)">Edit rules in Library maintenance</Btn>
       </div>
       <p className="small">{t.description}</p>
       <dl className="kv"><dt>Dimension</dt><dd>{t.primaryChangeDimension}{t.secondaryImpactDimensions.length ? ` (also ${t.secondaryImpactDimensions.join(', ')})` : ''}</dd>

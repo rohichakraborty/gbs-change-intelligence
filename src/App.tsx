@@ -23,8 +23,11 @@ import { ArtifactStudio } from './modules/ArtifactStudio';
 import { Deliverables } from './modules/Deliverables';
 import { AppSettings } from './modules/AppSettings';
 import { fmtDateTime } from './domain/util';
+import { PAGES, PHASES, pagePosition, type Phase } from './ui/nav';
+import { ChevronDown, ChevronRight, ArrowLeft, ArrowRight } from 'lucide-react';
 
 interface NavItem { id: ViewId; label: string; icon: ReactNode; stage: 0 | 1 | 2 | 3 }
+// `stage` is legacy; phases and page order come from ui/nav.ts.
 const NAV: NavItem[] = [
   { id: 'overview', label: 'Overview', icon: <LayoutDashboard size={15} />, stage: 0 },
   { id: 'engagement-setup', label: 'Engagement Setup', icon: <Settings2 size={15} />, stage: 1 },
@@ -43,7 +46,6 @@ const NAV: NavItem[] = [
   { id: 'deliverables', label: 'Deliverables & Exports', icon: <Download size={15} />, stage: 0 },
   { id: 'app-settings', label: 'Settings', icon: <SlidersHorizontal size={15} />, stage: 0 },
 ];
-const STAGES = ['', 'Stage 1 · Change Identification', 'Stage 2 · Change Assessment & Stakeholder Analysis', 'Stage 3 · Change Management Plan'];
 
 const VIEWS: Record<ViewId, () => JSX.Element> = {
   overview: Overview, 'engagement-setup': EngagementSetup, 'change-identification': ChangeIdentification, 'stakeholder-register': StakeholderRegister,
@@ -71,6 +73,9 @@ function Shell() {
   const [railOpen, setRailOpen] = useState(false);
   const d = useMemo(() => derive(s), [s]);
   const View = VIEWS[view];
+  const go = (v: ViewId) => { setView(v); setRailOpen(false); document.querySelector('.content')?.scrollTo?.({ top: 0 }); };
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => { try { return new Set(JSON.parse(localStorage.getItem('gbs-ci:rail-collapsed') ?? '[]')); } catch { return new Set(); } });
+  const toggle = (id: string) => setCollapsed((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); try { localStorage.setItem('gbs-ci:rail-collapsed', JSON.stringify([...n])); } catch { /* storage blocked */ } return n; });
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -100,15 +105,11 @@ function Shell() {
           <div className="brand-mark"><span className="brand-glyph">CI</span>GBS Change Intelligence</div>
           <div className="brand-sub">Change Management Studio</div>
         </div>
-        {[0, 1, 2, 3].map((stage) => (
-          <div key={stage}>
-            {stage > 0 && <div className="rail-stage">{['', 'Stage 1 — Identify', 'Stage 2 — Assess', 'Stage 3 — Plan'][stage]}</div>}
-            {stage === 0 && <div style={{ height: 8 }} />}
-            {NAV.filter((n) => n.stage === stage && (stage !== 0 || n.id === 'overview')).map((n) => <NavBtn key={n.id} n={n} active={view === n.id} count={counts[n.id]} onClick={() => { setView(n.id); setRailOpen(false); }} />)}
-          </div>
-        ))}
+        <div style={{ height: 8 }} />
+        {NAV.filter((n) => n.id === 'overview').map((n) => <NavBtn key={n.id} n={n} active={view === n.id} onClick={() => go(n.id)} />)}
+        {PHASES.map((ph) => <PhaseNav key={ph.id} phase={ph} view={view} counts={counts} collapsed={collapsed.has(ph.id) && pagePosition(view)?.phase.id !== ph.id} onToggle={() => toggle(ph.id)} go={go} />)}
         <div className="rail-stage">Outputs & settings</div>
-        {NAV.filter((n) => n.id === 'deliverables' || n.id === 'app-settings').map((n) => <NavBtn key={n.id} n={n} active={view === n.id} onClick={() => { setView(n.id); setRailOpen(false); }} />)}
+        {NAV.filter((n) => n.id === 'deliverables' || n.id === 'app-settings').map((n) => <NavBtn key={n.id} n={n} active={view === n.id} onClick={() => go(n.id)} />)}
         <div className="rail-foot">From Change Assessment to Actionable Communication.</div>
       </nav>
       <div className="main">
@@ -119,6 +120,7 @@ function Shell() {
               <div className="banner demo"><CircleDot size={16} /><div className="grow"><strong>Demonstration engagement.</strong> Project Atlas and all of its people, organisations, changes, and dates are fictional and have not been validated. Create a blank engagement from the engagement menu to start real work.</div></div>
             )}
             <View />
+            <PageFooter view={view} go={go} />
           </main>
           {inspector && <aside className="inspector" aria-label="Inspector"><InspectorPanel /></aside>}
         </div>
@@ -128,10 +130,53 @@ function Shell() {
   );
 }
 
-function NavBtn({ n, active, count, onClick }: { n: NavItem; active: boolean; count?: { n: number; warn?: boolean }; onClick: () => void }) {
+type Counts = Partial<Record<ViewId, { n: number; warn?: boolean }>>;
+
+function PhaseNav({ phase, view, counts, collapsed, onToggle, go }: { phase: Phase; view: ViewId; counts: Counts; collapsed: boolean; onToggle: () => void; go: (v: ViewId) => void }) {
+  const pages = PAGES.map((p, i) => ({ p, num: i + 1 })).filter((x) => x.p.phase === phase.id);
+  const pos = pagePosition(view);
+  const here = pos?.phase.id === phase.id;
+  const flagged = pages.reduce((n, x) => n + (counts[x.p.id]?.warn ? counts[x.p.id]!.n : 0), 0);
+  let lastGroup: string | undefined;
   return (
-    <button className={`rail-item ${active ? 'active' : ''}`} onClick={onClick} aria-current={active ? 'page' : undefined}>
-      {n.icon}<span>{n.label}</span>
+    <div className={`rail-phase ${here ? 'here' : ''}`}>
+      <button className="rail-phase-head" onClick={onToggle} aria-expanded={!collapsed} title={phase.hint}>
+        {collapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+        <span className="grow"><span className="ph-num">Phase {phase.num} <span className="ph-range">· pages {pages[0].num}–{pages[pages.length - 1].num}</span></span><span className="ph-label">{phase.label}</span></span>
+        {collapsed && flagged > 0 && <span className="count warn">{flagged}</span>}
+      </button>
+      {!collapsed && pages.map(({ p, num }) => {
+        const n = NAV.find((x) => x.id === p.id)!;
+        const g = p.group !== lastGroup ? p.group : undefined;
+        lastGroup = p.group;
+        return (
+          <div key={p.id}>
+            {g && <div className="rail-group">{g}</div>}
+            <NavBtn n={n} num={num} active={view === p.id} count={counts[p.id]} onClick={() => go(p.id)} />
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function PageFooter({ view, go }: { view: ViewId; go: (v: ViewId) => void }) {
+  const pos = pagePosition(view);
+  if (!pos) return null;
+  return (
+    <nav className="page-foot" aria-label="Page navigation">
+      {pos.prev ? <button className="btn" onClick={() => go(pos.prev!.id)}><ArrowLeft size={14} /> <span><span className="tiny muted">Previous · {pos.index - 1}/{pos.total}</span><br />{pos.prev.label}</span></button> : <span />}
+      <div className="pf-dots" aria-hidden="true">{PAGES.map((p, i) => <span key={p.id} className={`pf-dot ${p.id === view ? 'on' : ''} ${p.phase === 'setup' ? 'setup' : ''}`} title={`${i + 1}. ${p.label}`} onClick={() => go(p.id)} />)}</div>
+      {pos.next ? <button className="btn primary" onClick={() => go(pos.next!.id)}><span style={{ textAlign: 'right' }}><span className="tiny" style={{ opacity: 0.8 }}>Next · {pos.index + 1}/{pos.total}{pos.next.phase !== pos.page.phase ? ' · starts Phase 2' : ''}</span><br />{pos.next.label}</span> <ArrowRight size={14} /></button>
+        : <button className="btn primary" onClick={() => go('deliverables')}><span style={{ textAlign: 'right' }}><span className="tiny" style={{ opacity: 0.8 }}>Finish</span><br />Deliverables & Exports</span> <ArrowRight size={14} /></button>}
+    </nav>
+  );
+}
+
+function NavBtn({ n, num, active, count, onClick }: { n: NavItem; num?: number; active: boolean; count?: { n: number; warn?: boolean }; onClick: () => void }) {
+  return (
+    <button className={`rail-item ${active ? 'active' : ''}`} onClick={onClick} aria-current={active ? 'page' : undefined} title={num ? `Page ${num} of ${PAGES.length}: ${n.label}` : n.label}>
+      {num ? <span className="pg-num">{num}</span> : n.icon}<span>{n.label}</span>
       {count && count.n > 0 && <span className={`count ${count.warn ? 'warn' : ''}`}>{count.n}</span>}
     </button>
   );
@@ -150,7 +195,7 @@ function TopBar({ d, onMenu }: { d: ReturnType<typeof derive>; onMenu: () => voi
   const [newOpen, setNewOpen] = useState(false);
   const [newName, setNewName] = useState('');
   const { ask, node } = useConfirm();
-  const stage = NAV.find((n) => n.id === view)?.stage ?? 0;
+  const pos = pagePosition(view);
   const review = d.issues.filter((i) => i.severity !== 'info').length;
   const critical = d.issues.filter((i) => i.severity === 'critical').length;
   const list = engagements.some((e) => e.id === s.engagement.id) ? engagements : [...engagements, { id: s.engagement.id, name: s.engagement.name, client: '', isDemo: s.engagement.isDemo, updatedAt: '' }];
@@ -171,7 +216,7 @@ function TopBar({ d, onMenu }: { d: ReturnType<typeof derive>; onMenu: () => voi
         </select>
       </div>
       <span className="sep hide-sm" />
-      <span className="meta hide-sm" title="Current workflow stage">{STAGES[stage] || 'Engagement overview'}</span>
+      <span className="meta hide-sm" title={pos?.phase.hint ?? ''}>{pos ? <>Phase {pos.phase.num} · {pos.phase.label} <span className="pg-pill">Page {pos.index}/{pos.total}</span></> : NAV.find((n) => n.id === view)?.label}</span>
       <span className="spacer" />
       <span className="meta hide-sm" title={persistence?.label}>
         {saveState === 'saved' && <><CheckCircle2 size={14} color="var(--ok)" /> Saved{lastSavedAt ? ` ${fmtDateTime(lastSavedAt).slice(-5)}` : ''}</>}

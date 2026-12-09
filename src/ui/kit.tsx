@@ -2,12 +2,17 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 import type { Provenance } from '../domain/types';
 import { PLACEHOLDER_RE } from '../domain/util';
+import { useApp } from '../store/store';
+import { pagePosition } from './nav';
 
 export function PageHeader({ eyebrow, title, sub, actions }: { eyebrow?: string; title: string; sub?: ReactNode; actions?: ReactNode }) {
+  // Workflow pages show their phase and page number (1/N) from the shared navigation order.
+  const view = useApp((x) => x.view);
+  const pos = pagePosition(view);
   return (
     <div className="page-head">
       <div className="titles">
-        {eyebrow && <div className="eyebrow">{eyebrow}</div>}
+        {pos ? <div className="eyebrow">Phase {pos.phase.num} · {pos.phase.label} <span className="pg-pill">Page {pos.index} of {pos.total}</span></div> : eyebrow && <div className="eyebrow">{eyebrow}</div>}
         <h1 className="page-title">{title}</h1>
         {sub && <p className="page-sub">{sub}</p>}
       </div>
@@ -205,4 +210,11 @@ export function Bars({ data, color = 'var(--blue)' }: { data: { label: string; v
       ))}
     </div>
   );
+}
+
+/** Tab state that survives leaving and returning to a page (e.g. after following a link to the Change Library). */
+const stickyTabs = new Map<string, string>();
+export function useStickyTab<T extends string>(key: string, initial: T): [T, (v: T) => void] {
+  const [v, setV] = useState<T>((stickyTabs.get(key) as T) ?? initial);
+  return [v, (n: T) => { stickyTabs.set(key, n); setV(n); }];
 }

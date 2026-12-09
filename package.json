@@ -11,7 +11,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "serve": "node server/index.mjs",
-    "test:e2e": "node e2e/change-identification.e2e.cjs && node e2e/ai-generation.e2e.cjs"
+    "test:e2e": "node e2e/change-identification.e2e.cjs && node e2e/ai-generation.e2e.cjs && node e2e/navigation-rationale.e2e.cjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

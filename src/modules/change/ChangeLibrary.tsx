@@ -1,4 +1,4 @@
-import { memo, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, Info, Search, CheckSquare, Square, ListChecks, HelpCircle, Layers, Sparkles } from 'lucide-react';
 import { useApp } from '../../store/store';
 import type { ChangeRecord } from '../../domain/types';
@@ -47,6 +47,15 @@ export function ChangeLibrary({ onReview, onClarify, onGenerate }: { onReview: (
   const [bulk, setBulk] = useState<string[] | null>(null);
   const { ask, node } = useConfirm();
   const focusId = inspector?.kind === 'template' ? inspector.templateId : null;
+  // Deep link (e.g. from a matrix rationale): show the template's function and dimension, then scroll to it.
+  const changeNav = useApp((x) => x.changeNav);
+  useEffect(() => {
+    const t = changeNav?.tab === 'library' && changeNav.templateId ? templates.find((x) => x.templateId === changeNav.templateId) : null;
+    if (!t) return;
+    setDim(t.primaryChangeDimension); setFn(t.functionTags[0] ?? 'all'); setProc(''); setQ(''); setSelState('all');
+    setCollapsed(new Set());
+    setTimeout(() => document.querySelector(`[data-template="${t.templateId}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
+  }, [changeNav?.nonce]);
 
   const inFn = (t: ChangeTemplate, f: string) => f === 'all' ? true : f === 'scope' ? t.functionTags.includes('Enterprise') || t.functionTags.some((x) => engFns.includes(x)) : t.functionTags.includes(f);
   const visible = templates.filter((t) => (t.active || byTemplate.has(t.templateId)) && (!dim || t.primaryChangeDimension === dim) && inFn(t, fn)
@@ -170,7 +179,7 @@ export function ChangeLibrary({ onReview, onClarify, onGenerate }: { onReview: (
 const TemplateRow = memo(function TemplateRow({ t, change, focused, pending, onToggle, onDetails }: { t: ChangeTemplate; change?: ChangeRecord; focused: boolean; pending: number; onToggle: (on: boolean) => void; onDetails: () => void }) {
   const roles = t.origin === 'ai' ? t.rules.filter((r) => r.kind === 'direct').map((r) => r.roleLabel ?? '').filter(Boolean).slice(0, 3) : [...t.potentialDirectImpactRoles.slice(0, 3)];
   return (
-    <div className={`lib-item ${change ? 'on' : ''} ${focused ? 'focus' : ''}`}>
+    <div className={`lib-item ${change ? 'on' : ''} ${focused ? 'focus' : ''}`} data-template={t.templateId}>
       <input type="checkbox" checked={!!change} onChange={(e) => onToggle(e.target.checked)} aria-label={`Select ${t.title}`} style={{ marginTop: 3 }} />
       <div style={{ minWidth: 0, cursor: 'pointer' }} onClick={onDetails}>
         <div className="ttl">{t.title}</div>

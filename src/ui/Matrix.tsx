@@ -14,6 +14,8 @@ interface Props {
   cols: MxCol[];
   groups: MxGroup[];
   rowHeader: string;
+  /** Label for what the columns are (shown in the corner), e.g. "Being communicated to". */
+  colAxis?: string;
   metaHeaders?: string[];
   metaWidths?: number[];
   rowHeadWidth?: number;
@@ -29,7 +31,7 @@ interface Props {
 }
 
 export function Matrix({
-  title, subtitle, cols, groups, rowHeader, metaHeaders = [], metaWidths = [], rowHeadWidth = 260, colWidth = 92,
+  title, subtitle, cols, groups, rowHeader, colAxis, metaHeaders = [], metaWidths = [], rowHeadWidth = 260, colWidth = 92,
   cell, onCell, selected, multi, toolbar, legend, footer, colFilter,
 }: Props) {
   const fullscreen = useApp((s) => s.fullscreen);
@@ -85,7 +87,7 @@ export function Matrix({
           <table className="mx" ref={tableRef} role="grid" aria-label={title}>
             <thead>
               <tr>
-                <th className="frozen" style={{ left: 0, minWidth: rowHeadWidth, maxWidth: rowHeadWidth }}>{rowHeader}</th>
+                <th className="frozen" style={{ left: 0, minWidth: rowHeadWidth, maxWidth: rowHeadWidth }}>{colAxis && <span className="mx-axis">{colAxis} →</span>}{rowHeader}{colAxis && ' ↓'}</th>
                 {metaHeaders.map((h, i) => <th key={h} className="frozen" style={{ left: offsets[i], minWidth: metaWidths[i], maxWidth: metaWidths[i] }}>{h}</th>)}
                 {visCols.map((c) => <th key={c.id} style={{ minWidth: colWidth, maxWidth: colWidth + 40 }} title={c.title ?? c.label}><span className="colhead">{c.label}</span></th>)}
               </tr>

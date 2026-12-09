@@ -27,6 +27,9 @@ export type Inspector =
   | { kind: 'stakeholder'; stakeholderId: string }
   | { kind: 'milestone'; milestoneId: string };
 
+/** Deep link into Change Identification (used by matrix rationale "open in Change Library" links). */
+export interface ChangeNav { tab: 'library' | 'register' | 'maintain'; templateId?: string | null; changeId?: string | null; nonce: number }
+
 export interface Toast { id: string; text: string; tone: 'ok' | 'warn' | 'error' }
 
 interface AppState {
@@ -38,6 +41,10 @@ interface AppState {
   lastSavedAt: string | null;
   view: ViewId;
   inspector: Inspector | null;
+  changeNav: ChangeNav | null;
+  /** Open a change at its source: library template (with details), register record, or Library maintenance. */
+  openChange(changeId: string, target?: 'library' | 'register' | 'maintain'): void;
+  openTemplate(templateId: string, target?: 'library' | 'maintain'): void;
   fullscreen: boolean;
   toasts: Toast[];
   past: EngagementState[];
@@ -101,6 +108,7 @@ export const useApp = create<AppState>((set, get) => ({
   lastSavedAt: null,
   view: 'overview',
   inspector: null,
+  changeNav: null,
   fullscreen: false,
   toasts: [],
   past: [],
@@ -145,6 +153,20 @@ export const useApp = create<AppState>((set, get) => ({
     try { history.replaceState(null, '', `#${v}`); } catch { /* sandboxed */ }
   },
   inspect(i) { set({ inspector: i }); },
+  openChange(changeId, target) {
+    const c = get().current?.changes.find((x) => x.id === changeId);
+    if (!c) return;
+    // AI candidates and change-pack templates live with the engagement, not in the library list: open those in the register.
+    const viaTemplate = c.source === 'template' && !!c.templateId && !/^(AI|PK)-/.test(c.templateId);
+    const tab = target ?? (viaTemplate ? 'library' : 'register');
+    get().setView('change-identification');
+    set({ changeNav: { tab, templateId: viaTemplate ? c.templateId : null, changeId, nonce: Date.now() },
+      inspector: tab === 'library' && viaTemplate ? { kind: 'template', templateId: c.templateId! } : tab === 'maintain' ? null : { kind: 'change', changeId } });
+  },
+  openTemplate(templateId, target = 'library') {
+    get().setView('change-identification');
+    set({ changeNav: { tab: target, templateId, changeId: null, nonce: Date.now() }, inspector: target === 'library' ? { kind: 'template', templateId } : null });
+  },
   setFullscreen(v) { set({ fullscreen: v }); },
   toast(text, tone = 'ok') {
     const t = { id: uid('t'), text, tone };

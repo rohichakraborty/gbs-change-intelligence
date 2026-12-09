@@ -370,3 +370,49 @@ ul.clean li { margin: 2px 0; }
 @keyframes gbs-spin { to { transform: rotate(360deg); } }
 .spin { animation: gbs-spin 0.9s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+
+/* Workflow navigation: phases, page numbers, previous/next */
+.rail-phase { margin-top: 6px; }
+.rail-phase-head { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; background: transparent; cursor: pointer; text-align: left;
+  padding: 10px 12px 4px 12px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.07em; color: #8fa1b5; font-weight: 600; }
+.rail-phase-head:hover { color: #dbe5ef; }
+.rail-phase.here .rail-phase-head { color: #dbe5ef; }
+.rail-phase-head .ph-num { color: #4fc0c8; }
+.rail-phase-head .ph-range { font-size: 10px; letter-spacing: 0; color: #6f8197; font-weight: 500; }
+.rail-phase-head .count { font-size: 10.5px; padding: 0 6px; border-radius: 9px; letter-spacing: 0; }
+.rail-phase-head .count.warn { background: #6b4a12; color: #ffe3b0; }
+.rail-group { padding: 6px 16px 2px 44px; font-size: 10px; color: #6f8197; letter-spacing: 0.02em; }
+.pg-num { flex: none; width: 19px; height: 19px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 10px; font-weight: 600;
+  border: 1px solid rgba(255,255,255,0.22); color: #c4d0dc; font-variant-numeric: tabular-nums; }
+.rail-item.active .pg-num { background: #4fc0c8; border-color: #4fc0c8; color: #0d2233; }
+.pg-pill { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 9px; background: color-mix(in srgb, var(--teal) 14%, transparent); color: var(--teal);
+  font-size: 10px; letter-spacing: 0.02em; text-transform: none; font-weight: 600; vertical-align: 1px; }
+.page-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 28px 0 8px; padding-top: 14px; border-top: 1px solid var(--divider); }
+.page-foot .btn { height: auto; padding: 6px 12px; line-height: 1.3; text-align: left; }
+.pf-dots { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; }
+.pf-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--divider); cursor: pointer; }
+.pf-dot.setup { background: color-mix(in srgb, var(--teal) 30%, var(--divider)); }
+.pf-dot.on { background: var(--teal); transform: scale(1.35); }
+@media (max-width: 720px) { .pf-dots { display: none; } }
+
+/* Rationale tab */
+.rationale .tbl td { vertical-align: top; }
+.rationale .grp-row td { background: var(--group-bg); color: var(--group-text); font-weight: 600; font-size: 12px; position: static; }
+.rat-lines li { margin-bottom: 3px; }
+.rat-lines li.gap { color: var(--warn); }
+.rat-lines li.note { color: var(--ok); }
+.chg-links { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.chg-link { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid var(--divider); background: var(--surface); color: var(--blue);
+  border-radius: 6px; padding: 1px 6px; font-size: 11px; cursor: pointer; text-align: left; }
+.chg-link:hover { border-color: var(--blue); background: var(--info-bg); }
+.chg-link .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; color: var(--text); }
+.chg-link.inactive { opacity: 0.55; text-decoration: line-through; }
+.rat-lines .chg-link { padding: 0 4px; vertical-align: 1px; }
+.mx-axis { display: block; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.85; margin-bottom: 3px; }
+.rail-phase-head { align-items: flex-start; }
+.rail-phase-head svg { margin-top: 1px; flex: none; }
+.rail-phase-head .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.rail-phase-head .ph-label { text-transform: none; letter-spacing: 0; font-size: 12.5px; font-weight: 600; color: #dbe5ef; }
+.rail-phase-head .ph-range { font-size: 10px; text-transform: none; letter-spacing: 0; color: #6f8197; font-weight: 500; }
+.chg-link .mono { white-space: nowrap; }
+.rationale td:first-child { white-space: normal; }

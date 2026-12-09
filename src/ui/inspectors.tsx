@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { X, Check, RotateCcw, AlertTriangle, FileText, Plus } from 'lucide-react';
 import { useApp } from '../store/store';
 import type { ChannelPlan, CommStatus, Directness, ImpactClass, MessageBrief, Objective, RoleAssignment, Severity, Tone } from '../domain/types';
+import { ChangeLink } from './Rationale';
 import { ARTIFACT_TYPES, COMM_STATUS_LABEL, OBJECTIVES, REASON_LABELS, TONES } from '../domain/library';
 import { fmtDate, fmtDateTime, formatT } from '../domain/util';
 import { derive } from '../engine/derive';
@@ -112,6 +113,7 @@ function ImpactInspector({ stakeholderId, dimensionId }: { stakeholderId: string
                   <Btn size="sm" onClick={() => setChangeDecision(stakeholderId, c.id, dimensionId, { classification: 'impacted', directness: p.hit === 'indirect' ? 'indirect' : 'direct', rationale: `Confirmed from ${c.code}` })}>Confirm impact</Btn>
                   <Btn size="sm" onClick={() => setChangeDecision(stakeholderId, c.id, dimensionId, { classification: 'not_impacted', directness: null, rationale: `Consultant: ${c.code} does not impact this stakeholder` })}>Not impacted</Btn>
                   {dec && <Btn size="sm" variant="ghost" icon={<RotateCcw size={12} />} onClick={() => setChangeDecision(stakeholderId, c.id, dimensionId, null)}>Clear</Btn>}
+                  <span style={{ flex: 1 }} /><ChangeLink changeId={c.id} compact />
                 </div>
               )}
             </div>
@@ -262,6 +264,7 @@ function AudienceTab({ id }: { id: string }) {
       <div className="field"><label>Related changes {v.rec.changeIdsOverride ? <Prov kind="consultant" label="Overridden" /> : <Prov kind="rule" label="From impact" />}</label>
         <div className="chips">{s.changes.map((c) => { const on = v.changeIds.includes(c.id); return <button key={c.id} className={`chip ${on ? 'on' : ''}`} title={c.title} onClick={() => updateComm(id, (r) => { r.changeIdsOverride = on ? v.changeIds.filter((x) => x !== c.id) : [...v.changeIds, c.id]; }, 'Linked changes edited')}>{c.code}</button>; })}</div>
         {v.rec.changeIdsOverride && <Btn size="sm" variant="ghost" icon={<RotateCcw size={12} />} onClick={() => updateComm(id, (r) => { r.changeIdsOverride = null; }, 'Linked changes reverted')}>Revert to impact-derived changes</Btn>}
+        {v.changeIds.length > 0 && <div className="chg-links" style={{ marginTop: 6 }}><span className="tiny muted">Open at source (Change Library / Register):</span>{v.changeIds.map((cid) => <ChangeLink key={cid} changeId={cid} />)}</div>}
       </div>
       <div className="row">
         {v.rec.status !== 'cancelled' ? <Btn variant="danger" onClick={() => updateComm(id, (c) => { c.status = 'cancelled'; }, 'Audience removed (record cancelled, kept for audit)')}>Remove audience</Btn>

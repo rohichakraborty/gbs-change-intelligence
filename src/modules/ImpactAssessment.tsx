@@ -6,11 +6,12 @@ import { severityBand, severityScore, type EffectiveImpact } from '../engine/imp
 import { groupStakeholders, IMPACT_SYMBOL } from '../engine/matrixText';
 import { setImpactDecision } from '../store/actions';
 import { Matrix, type MxGroup } from '../ui/Matrix';
-import { Badge, Btn, Empty, PageHeader, Section, Select, Tabs, useConfirm } from '../ui/kit';
+import { Badge, Btn, Empty, PageHeader, Section, Select, Tabs, useConfirm, useStickyTab } from '../ui/kit';
+import { RationaleView, impactRationaleRows } from '../ui/Rationale';
 import { waveName } from '../engine/timing';
 import { nowIso } from '../domain/util';
 
-type ViewKey = 'matrix' | 'heatmap' | 'stakeholder' | 'dimension' | 'high' | 'function' | 'wave' | 'completion';
+type ViewKey = 'matrix' | 'heatmap' | 'stakeholder' | 'dimension' | 'high' | 'function' | 'wave' | 'completion' | 'rationale';
 
 export function impactCellClass(e: EffectiveImpact | undefined) {
   if (!e) return { sym: '', cls: '' };
@@ -28,7 +29,7 @@ export function ImpactAssessment() {
   const setView = useApp((x) => x.setView);
   const toast = useApp((x) => x.toast);
   const d = useMemo(() => derive(s), [s]);
-  const [view, setV] = useState<ViewKey>('matrix');
+  const [view, setV] = useStickyTab<ViewKey>('impact', 'matrix');
   const [groupFilter, setGroupFilter] = useState('');
   const [show, setShow] = useState<'all' | 'impacted' | 'review' | 'overrides'>('all');
   const [multi, setMulti] = useState<Set<string>>(new Set());
@@ -95,7 +96,7 @@ export function ImpactAssessment() {
       ) : (
         <>
           <Tabs value={view} onChange={setV} tabs={[
-            { value: 'matrix', label: 'Executive matrix' }, { value: 'heatmap', label: 'Severity heatmap' }, { value: 'stakeholder', label: 'By stakeholder' },
+            { value: 'matrix', label: 'Executive matrix' }, { value: 'rationale', label: 'Rationale' }, { value: 'heatmap', label: 'Severity heatmap' }, { value: 'stakeholder', label: 'By stakeholder' },
             { value: 'dimension', label: 'By dimension' }, { value: 'high', label: 'High impact' }, { value: 'function', label: 'By function / geography' },
             { value: 'wave', label: 'By wave' }, { value: 'completion', label: 'Completion tracker' },
           ]} />
@@ -109,7 +110,7 @@ export function ImpactAssessment() {
                 </div>
               )}
               <Matrix title="Impact matrix" subtitle="Click a cell to inspect · Shift/Ctrl-click to multi-select · Arrow keys to move"
-                cols={d.selectedDims.map((x) => ({ id: x.id, label: x.label }))} groups={groups} rowHeader="Stakeholder" colWidth={150} rowHeadWidth={300}
+                cols={d.selectedDims.map((x) => ({ id: x.id, label: x.label }))} groups={groups} rowHeader="Stakeholder" colAxis="Change dimension" colWidth={150} rowHeadWidth={300}
                 selected={sel} multi={multi} onCell={onCell}
                 toolbar={<>
                   <Select value={groupFilter} placeholder="All groups" options={s.groups.filter((g) => d.selectedStakeholders.some((x) => x.groupId === g.id)).map((g) => ({ value: g.id, label: `${g.code}. ${g.name}` }))} onChange={setGroupFilter} />
@@ -145,6 +146,9 @@ export function ImpactAssessment() {
           {view === 'function' && <ByFunction />}
           {view === 'wave' && <ByWave />}
           {view === 'completion' && <Completion />}
+          {view === 'rationale' && <RationaleView rows={impactRationaleRows(s, d, inspect)} rowHeader="Stakeholder" colHeader="Change dimension"
+            groupOptions={[{ value: 'row', label: 'Group by stakeholder' }, { value: 'col', label: 'Group by dimension' }]}
+            intro={<>Why each stakeholder is or isn't impacted in each dimension. Each reason names the rule that fired and links back to the change that drives it: open it in the Change Library to change the selection, answer its clarification questions, or edit the template's rules.</>} />}
         </>
       )}
       {node}

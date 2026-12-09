@@ -5,7 +5,8 @@ import { derive } from '../engine/derive';
 import { groupMilestones, groupStakeholders, milestoneLabel, timingLabel } from '../engine/matrixText';
 import { acceptSuggestions, addCommunication, bulkSetCommStatus, dismissSuggestions, updateComm } from '../store/actions';
 import { Matrix, type MxGroup } from '../ui/Matrix';
-import { Badge, Btn, Empty, Modal, PageHeader, Select } from '../ui/kit';
+import { Badge, Btn, Empty, Modal, PageHeader, Select, Tabs, useStickyTab } from '../ui/kit';
+import { RationaleView, commRationaleRows } from '../ui/Rationale';
 import { waveName } from '../engine/timing';
 
 export function useMilestoneRows(phaseFilter: string, waveFilter: string) {
@@ -38,6 +39,7 @@ export function AudienceMatrix() {
   const [colGroup, setColGroup] = useState('');
   const [multi, setMulti] = useState<Set<string>>(new Set());
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [tab, setTab] = useStickyTab<'matrix' | 'rationale'>('audience', 'matrix');
   const { s, d, groups } = useMilestoneRows(phase, wave);
   const sugAdd = d.suggestions.filter((x) => x.kind === 'add');
   const sugRemove = d.suggestions.filter((x) => x.kind === 'remove');
@@ -76,7 +78,7 @@ export function AudienceMatrix() {
   return (
     <>
       <PageHeader eyebrow="Stage 3 · Change Management Plan" title="Communication Audience Matrix"
-        sub="Who needs to be communicated with at each selected milestone. Audiences are selected on impact, decision authority, sponsorship, execution, dependency, awareness, external relationship, and readiness — not on impact alone."
+        sub="Which stakeholders are being communicated to at each selected milestone. Audiences are selected on impact, decision authority, sponsorship, execution, dependency, awareness, external relationship, and readiness — not on impact alone."
         actions={<Btn onClick={() => setView('deliverables')}>Export</Btn>} />
       {!d.activeMilestones.length ? <Empty title="No milestones selected" actions={<Btn variant="primary" onClick={() => setView('milestone-planner')}>Open Milestone Planner</Btn>}>Select GBS milestones to plan audiences.</Empty> : (
         <>
@@ -93,7 +95,11 @@ export function AudienceMatrix() {
               <Btn size="sm" onClick={() => bulk('include')}>Include audience</Btn><Btn size="sm" onClick={() => bulk('confirm')}>Confirm</Btn><Btn size="sm" onClick={() => bulk('exclude')}>Remove audience</Btn>
               <Btn size="sm" variant="ghost" icon={<X size={13} />} onClick={() => setMulti(new Set())}>Clear</Btn></div>
           )}
-          <Matrix title="To be communicated with" subtitle="Click to inspect rationale · Shift/Ctrl-click to multi-select"
+          <Tabs value={tab} onChange={setTab} tabs={[{ value: 'matrix', label: 'Matrix' }, { value: 'rationale', label: `Rationale (${d.activeComms.length + sugAdd.length})` }]} />
+          {tab === 'rationale' && <RationaleView rows={commRationaleRows(s, d, 'audience', inspect)} rowHeader="Milestone / event" colHeader="Being communicated to"
+            groupOptions={[{ value: 'row', label: 'Group by milestone' }, { value: 'col', label: 'Group by stakeholder' }]} statusFilterDefault="all"
+            intro={<>Why each stakeholder is being communicated to at each milestone, from impact, decision authority, sponsorship, execution, dependency, awareness and readiness. Each reason links back to the change that drives it, so you can adjust it at the source.</>} />}
+          {tab === 'matrix' && <Matrix title="Stakeholders being communicated to" subtitle="Click a cell for its rationale · Shift/Ctrl-click to multi-select" colAxis="Being communicated to"
             cols={d.selectedStakeholders.map((x) => ({ id: x.id, label: x.roleName, group: x.groupId }))} colFilter={(c) => !colGroup || c.group === colGroup}
             groups={groups} rowHeader="Milestone / event" metaHeaders={['Timing']} metaWidths={[64]} rowHeadWidth={280} colWidth={78}
             selected={sel} multi={multi} onCell={onCell}
@@ -111,11 +117,11 @@ export function AudienceMatrix() {
               };
             }}
             legend={<>
-              <span><span className="sym yes">✓</span> Confirmed</span><span><span className="sym rec">✓</span> Rule proposed</span><span><span className="sym sug">?</span> Unresolved recommendation</span><span>Blank — no communication planned</span>
+              <span><span className="sym yes">✓</span> Being communicated to (confirmed)</span><span><span className="sym rec">✓</span> Being communicated to (rule proposed)</span><span><span className="sym sug">?</span> Unresolved recommendation</span><span>Blank — no communication planned</span>
               <span className="row"><span className="swatch" style={{ background: 'var(--ok)', borderRadius: 6 }} /> Added by consultant</span>
               <span className="row"><span className="swatch" style={{ background: 'var(--crit)', borderRadius: 6 }} /> Upstream change to review</span>
               <span className="row"><span className="swatch" style={{ background: 'var(--warn)', borderRadius: 6 }} /> Sensitive (HR-led)</span>
-            </>} />
+            </>} />}
         </>
       )}
       {reviewOpen && <SuggestionReview onClose={() => setReviewOpen(false)} />}

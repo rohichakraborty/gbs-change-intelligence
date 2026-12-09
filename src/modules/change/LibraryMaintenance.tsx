@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Lock, Unlock, Plus, Trash2, Save } from 'lucide-react';
 import { useApp } from '../../store/store';
 import type { Archetype } from '../../domain/types';
@@ -14,7 +14,7 @@ import { DIM_LABEL } from './ChangeLibrary';
 const ROLE_OPTIONS = ['$cxo', ...Object.keys(ARCHETYPE_LABELS)] as string[];
 const roleName = (r: string) => (r === '$cxo' ? 'Accountable functional executive' : ARCHETYPE_LABELS[r as Archetype] ?? r);
 
-export function LibraryMaintenance() {
+export function LibraryMaintenance({ focusTemplateId }: { focusTemplateId?: string | null } = {}) {
   useApp((x) => x.catalogueRev);
   const s = useApp((x) => x.current)!;
   const toast = useApp((x) => x.toast);
@@ -26,6 +26,7 @@ export function LibraryMaintenance() {
   const list = listLatestTemplates().filter((t) => !q || `${t.templateId} ${t.title}`.toLowerCase().includes(q.toLowerCase()));
   const overlay = getCatalogueOverlay();
   const open = (t: ChangeTemplate) => { setSel(t.templateId); setDraft(JSON.parse(JSON.stringify(t))); };
+  useEffect(() => { const t = focusTemplateId ? listLatestTemplates().find((x) => x.templateId === focusTemplateId) : null; if (t) open(t); }, [focusTemplateId]);
   const used = (id: string) => s.changes.filter((c) => c.templateId === id).length;
   const set = (patch: Partial<ChangeTemplate>) => draft && setDraft({ ...draft, ...patch });
   const setRule = (i: number, patch: Partial<RoleRule>) => draft && setDraft({ ...draft, rules: draft.rules.map((r, j) => (j === i ? { ...r, ...patch } : r)) });

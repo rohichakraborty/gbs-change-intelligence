@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Activity } from 'lucide-react';
 import { useApp } from '../store/store';
 import { derive } from '../engine/derive';
@@ -19,7 +19,9 @@ export function ChangeIdentification() {
   const setView = useApp((x) => x.setView);
   const mutate = useApp((x) => x.mutate);
   const d = useMemo(() => derive(s), [s]);
-  const [tab, setTab] = useState<Tab>('library');
+  const changeNav = useApp((x) => x.changeNav);
+  const [tab, setTab] = useState<Tab>(changeNav?.tab ?? 'library');
+  useEffect(() => { if (changeNav) setTab(changeNav.tab); }, [changeNav?.nonce]); // deep link from a matrix rationale
   const [aiFn, setAiFn] = useState<string | undefined>(undefined);
   const e = s.engagement;
   const p = s.lastPropagation;
@@ -77,7 +79,7 @@ export function ChangeIdentification() {
       {tab === 'register' && <ChangeRegister />}
       {tab === 'clarify' && <Clarifications />}
       {tab === 'import' && <ImportChanges />}
-      {tab === 'maintain' && <LibraryMaintenance />}
+      {tab === 'maintain' && <LibraryMaintenance focusTemplateId={changeNav?.tab === 'maintain' ? changeNav.templateId : null} />}
     </>
   );
 }
